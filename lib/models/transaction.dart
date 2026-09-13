@@ -1,9 +1,10 @@
 import 'package:hive/hive.dart';
+import 'syncable_model.dart';
 
 part 'transaction.g.dart';
 
 @HiveType(typeId: 6)
-class Transaction extends HiveObject {
+class Transaction extends HiveObject implements SyncableModel {
   @HiveField(0)
   final String id;
 
@@ -25,6 +26,15 @@ class Transaction extends HiveObject {
   @HiveField(6)
   final String? description;
 
+  @HiveField(20)
+  final int version;
+
+  @HiveField(21)
+  final DateTime lastModified;
+
+  @HiveField(22)
+  final bool deleted;
+
   Transaction({
     required this.id,
     required this.type,
@@ -33,5 +43,8 @@ class Transaction extends HiveObject {
     required this.categorie,
     this.animalId,
     this.description,
-  });
+    this.version = 1,
+    DateTime? lastModified,
+    this.deleted = false,
+  }) : lastModified = lastModified ?? DateTime.now();
 }

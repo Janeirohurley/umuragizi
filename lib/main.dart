@@ -12,6 +12,7 @@ import 'services/database_service.dart';
 import 'services/background_task_service.dart';
 import 'services/google_drive_service.dart';
 import 'services/background_sync_service.dart';
+import 'services/notification_service.dart';
 import 'services/currency_service.dart';
 import 'providers/animal_provider.dart';
 import 'providers/rappel_provider.dart';
@@ -31,6 +32,8 @@ void main() async {
   await initializeDateFormatting('en', null);
   await initializeDateFormatting('sw', null);
   await DatabaseService.init();
+  await NotificationService.init();
+  await NotificationService.rescheduleAllActiveNotifications();
   await GoogleDriveService.initialize();
   await BackgroundSyncService.initialize();
   await CurrencyService.init();

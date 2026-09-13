@@ -6,7 +6,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:umuragizi/utils/app_theme.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../models/chat_message.dart';
+import '../../l10n/app_localizations.dart';
+import '../../screens/settings/settings_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -24,14 +27,59 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    // Request initial greeting from AI
-    Future.microtask(() {
-      Provider.of<ChatProvider>(context, listen: false).initializeGreeting();
+    Future.microtask(() async {
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
+      final chatProvider = Provider.of<ChatProvider>(context, listen: false);
+      chatProvider.addListener(_onChatProviderChanged);
+      await chatProvider.loadHistory();
+      chatProvider.initializeGreeting(settings);
     });
+  }
+
+  void _onChatProviderChanged() {
+    final chatProvider = Provider.of<ChatProvider>(context, listen: false);
+    if (chatProvider.hasAuthError && mounted) {
+      _showAuthErrorDialog();
+    }
+  }
+
+  void _showAuthErrorDialog() {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        icon: Icon(Icons.lock_outline, color: AppTheme.errorRed, size: 48),
+        title: Text(l10n.authExpiredTitle),
+        content: Text(l10n.authExpiredMessage),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Provider.of<ChatProvider>(context, listen: false).clearAuthError();
+            },
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryPurple),
+            onPressed: () {
+              Navigator.pop(context);
+              Provider.of<ChatProvider>(context, listen: false).clearAuthError();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            },
+            child: Text(l10n.goToSettings, style: const TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   void dispose() {
+    Provider.of<ChatProvider>(context, listen: false).removeListener(_onChatProviderChanged);
     _audioRecorder.dispose();
     _scrollController.dispose();
     _messageController.dispose();
@@ -43,10 +91,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final XFile? image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
 
     if (image != null) {
-      // Send image to AI
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
       Provider.of<ChatProvider>(context, listen: false).sendMessage(
         text: '',
         imagePath: image.path,
+        settings: settings,
       );
       _scrollToBottom();
     }
@@ -66,7 +115,6 @@ class _ChatScreenState extends State<ChatScreen> {
           setState(() => _isRecording = false);
 
           if (pathResult != null) {
-            // Add audio message (non-AI)
             Provider.of<ChatProvider>(context, listen: false).addNonAIMessage(
               text: 'Message vocal',
               type: MessageType.audio,
@@ -85,7 +133,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
 
-    Provider.of<ChatProvider>(context, listen: false).sendMessage(text: text);
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    Provider.of<ChatProvider>(context, listen: false).sendMessage(
+      text: text,
+      settings: settings,
+    );
     _messageController.clear();
     _scrollToBottom();
   }
@@ -102,6 +154,41 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  void _showEditDialog(ChatMessage msg) {
+    final controller = TextEditingController(text: msg.text ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Modifier le message'),
+        content: TextField(
+          controller: controller,
+          maxLines: 5,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Modifier votre message...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final newText = controller.text.trim();
+              if (newText.isNotEmpty) {
+                Provider.of<ChatProvider>(context, listen: false).editMessage(msg.id, newText);
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('Sauver'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,8 +202,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 return ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16),
-                  itemCount: chatProvider.messages.length,
+                  itemCount: chatProvider.messages.length + (chatProvider.isTyping ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == chatProvider.messages.length && chatProvider.isTyping) {
+                      return _buildTypingIndicator();
+                    }
                     return _buildChatBubble(chatProvider.messages[index]);
                   },
                 );
@@ -180,6 +270,36 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Widget _buildTypingIndicator() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.5),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(14),
+              topRight: const Radius.circular(14),
+              bottomLeft: const Radius.circular(4),
+              bottomRight: const Radius.circular(14),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              )
+            ],
+          ),
+          child: _TypingDots(),
+        ),
+      ),
+    );
+  }
+
   Widget _buildChatBubble(ChatMessage msg) {
     final bool isMe = msg.isUser;
     Widget content;
@@ -221,29 +341,122 @@ class _ChatScreenState extends State<ChatScreen> {
         break;
     }
 
+    final bubbleColor = isMe ? AppTheme.primaryPurple : Colors.white;
+    final textColor = isMe ? Colors.white : AppTheme.textPrimaryOf(context);
+
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
-        decoration: BoxDecoration(
-          color: isMe ? AppTheme.primaryPurple : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(10),
-            topRight: const Radius.circular(10),
-            bottomLeft: Radius.circular(isMe ? 10 : 0),
-            bottomRight: Radius.circular(isMe ? 0 : 10),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 5,
-              offset: const Offset(0, 2),
-            )
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
+        child: Column(
+          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: bubbleColor,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(14),
+                  topRight: const Radius.circular(14),
+                  bottomLeft: Radius.circular(isMe ? 14 : 4),
+                  bottomRight: Radius.circular(isMe ? 4 : 14),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.06),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  )
+                ],
+              ),
+              child: content,
+            ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${msg.time.hour.toString().padLeft(2, '0')}:${msg.time.minute.toString().padLeft(2, '0')}',
+                  style: TextStyle(fontSize: 10, color: textColor.withOpacity(0.5)),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () {
+                    ChatProvider.copyToClipboard(msg.text ?? '');
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Copié!'),
+                        duration: Duration(seconds: 1),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                  child: Icon(Icons.copy_rounded, size: 14, color: textColor.withOpacity(0.4)),
+                ),
+                const SizedBox(width: 4),
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  iconSize: 16,
+                  icon: Icon(Icons.more_horiz_rounded, size: 16, color: textColor.withOpacity(0.4)),
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'copy':
+                        ChatProvider.copyToClipboard(msg.text ?? '');
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Copié!'),
+                            duration: Duration(seconds: 1),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        break;
+                      case 'edit':
+                        if (isMe) _showEditDialog(msg);
+                        break;
+                      case 'delete':
+                        Provider.of<ChatProvider>(context, listen: false).deleteMessage(msg.id);
+                        break;
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem(
+                      value: 'copy',
+                      child: Row(
+                        children: [
+                          Icon(Icons.copy_rounded, size: 18, color: AppTheme.primaryPurple),
+                          const SizedBox(width: 10),
+                          const Text('Copier'),
+                        ],
+                      ),
+                    ),
+                    if (isMe)
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit_rounded, size: 18, color: AppTheme.primaryPurple),
+                            const SizedBox(width: 10),
+                            const Text('Modifier'),
+                          ],
+                        ),
+                      ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_rounded, size: 18, color: Colors.red.shade400),
+                          const SizedBox(width: 10),
+                          Text('Supprimer', style: TextStyle(color: Colors.red.shade400)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ],
         ),
-        child: content,
       ),
     );
   }
@@ -347,6 +560,70 @@ class _ChatScreenState extends State<ChatScreen> {
           onPressed: onPressed,
         ),
       ),
+    );
+  }
+}
+
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with TickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final List<Animation<double>> _animations;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    )..repeat();
+
+    _animations = List.generate(3, (i) {
+      return Tween<double>(begin: 0, end: 1).animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: Interval(i * 0.15, 0.6 + i * 0.15, curve: Curves.easeInOut),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(3, (i) {
+        return AnimatedBuilder(
+          animation: _animations[i],
+          builder: (context, child) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Transform.translate(
+                offset: Offset(0, -6 * _animations[i].value),
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryPurple.withOpacity(0.4 + 0.4 * _animations[i].value),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      }),
     );
   }
 }

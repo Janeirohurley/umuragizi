@@ -29,13 +29,16 @@ class RappelAdapter extends TypeAdapter<Rappel> {
       intervalleJours: fields[9] as int?,
       intervalleHeures: fields[10] as int?,
       dateFin: fields[11] as DateTime?,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Rappel obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -59,7 +62,13 @@ class RappelAdapter extends TypeAdapter<Rappel> {
       ..writeByte(10)
       ..write(obj.intervalleHeures)
       ..writeByte(11)
-      ..write(obj.dateFin);
+      ..write(obj.dateFin)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override

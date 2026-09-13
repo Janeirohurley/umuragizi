@@ -25,13 +25,16 @@ class ReproductionAdapter extends TypeAdapter<Reproduction> {
       datePrevueMiseBas: fields[5] as DateTime?,
       partenaireId: fields[6] as String?,
       succes: fields[7] as bool,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Reproduction obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -47,7 +50,13 @@ class ReproductionAdapter extends TypeAdapter<Reproduction> {
       ..writeByte(6)
       ..write(obj.partenaireId)
       ..writeByte(7)
-      ..write(obj.succes);
+      ..write(obj.succes)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override

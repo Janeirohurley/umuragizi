@@ -6,3 +6,5 @@ export 'rappel.dart';
 export 'reproduction.dart';
 export 'transaction.dart';
 export 'production.dart';
+export 'syncable_model.dart';
+export 'chat_message.dart';

@@ -27,13 +27,16 @@ class SanteAdapter extends TypeAdapter<Sante> {
       notes: fields[7] as String?,
       cout: fields[8] as double?,
       estPaye: fields[9] as bool,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Sante obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -53,7 +56,13 @@ class SanteAdapter extends TypeAdapter<Sante> {
       ..writeByte(8)
       ..write(obj.cout)
       ..writeByte(9)
-      ..write(obj.estPaye);
+      ..write(obj.estPaye)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override
@@ -85,13 +94,16 @@ class CroissanceAdapter extends TypeAdapter<Croissance> {
       taille: fields[4] as double?,
       etatPhysique: fields[5] as String?,
       notes: fields[6] as String?,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Croissance obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -105,7 +117,13 @@ class CroissanceAdapter extends TypeAdapter<Croissance> {
       ..writeByte(5)
       ..write(obj.etatPhysique)
       ..writeByte(6)
-      ..write(obj.notes);
+      ..write(obj.notes)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override

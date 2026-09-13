@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/sync_service.dart';
 
 class ReproductionProvider with ChangeNotifier {
   List<Reproduction> _reproductions = [];
@@ -30,6 +31,7 @@ class ReproductionProvider with ChangeNotifier {
     try {
       await DatabaseService.ajouterReproduction(reproduction);
       await chargerReproductions();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de l\'ajout: $e';
       notifyListeners();
@@ -41,6 +43,7 @@ class ReproductionProvider with ChangeNotifier {
     try {
       await DatabaseService.updateReproduction(reproduction);
       await chargerReproductions();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de la modification: $e';
       notifyListeners();
@@ -52,6 +55,7 @@ class ReproductionProvider with ChangeNotifier {
     try {
       await DatabaseService.deleteReproduction(id);
       await chargerReproductions();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de la suppression: $e';
       notifyListeners();

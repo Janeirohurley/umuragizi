@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/sync_service.dart';
 
 class AnimalProvider extends ChangeNotifier {
   List<Animal> _animaux = [];
@@ -36,6 +37,7 @@ class AnimalProvider extends ChangeNotifier {
     try {
       await DatabaseService.ajouterAnimal(animal);
       chargerAnimaux();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de l\'ajout: $e';
       _isLoading = false;
@@ -51,6 +53,7 @@ class AnimalProvider extends ChangeNotifier {
     try {
       await DatabaseService.modifierAnimal(animal);
       chargerAnimaux();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de la modification: $e';
       _isLoading = false;
@@ -66,6 +69,7 @@ class AnimalProvider extends ChangeNotifier {
     try {
       await DatabaseService.supprimerAnimal(id);
       chargerAnimaux();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de la suppression: $e';
       _isLoading = false;

@@ -21,7 +21,7 @@ class ReminderListScreen extends StatefulWidget {
 class _ReminderListScreenState extends State<ReminderListScreen> {
   String? _selectedAnimalId;
   int _selectedFilterIndex = 0;
-  List<String> _getFilters(AppLocalizations l10n) => [l10n.all, l10n.filterLate, l10n.today, l10n.filterUpcoming];
+  List<String> _getFilters(AppLocalizations l10n) => [l10n.all, l10n.filterLate, l10n.today, l10n.filterUpcoming, l10n.filterCompleted];
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +251,9 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
           } else if (index == 2) {
             badgeCount = rappelProvider.nombreRappelsDuJour;
             badgeColor = AppTheme.warningOrange;
+          } else if (index == 4) {
+            badgeCount = rappelProvider.nombreRappelsTermines;
+            badgeColor = AppTheme.successGreen;
           }
 
           return Padding(
@@ -309,9 +312,17 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
     final l10n = AppLocalizations.of(context)!;
     return Consumer<RappelProvider>(
       builder: (context, rappelProvider, _) {
-        List<Rappel> rappels = _selectedAnimalId == null
-            ? rappelProvider.rappels.where((r) => !r.estComplete).toList()
-            : rappelProvider.getRappelsParAnimal(_selectedAnimalId!).where((r) => !r.estComplete).toList();
+        List<Rappel> rappels;
+        if (_selectedFilterIndex == 4) {
+          // Terminées: show completed tasks
+          rappels = _selectedAnimalId == null
+              ? rappelProvider.rappelsTermines
+              : rappelProvider.rappelsTermines.where((r) => r.animalId == _selectedAnimalId).toList();
+        } else {
+          rappels = _selectedAnimalId == null
+              ? rappelProvider.rappels.where((r) => !r.estComplete).toList()
+              : rappelProvider.getRappelsParAnimal(_selectedAnimalId!).where((r) => !r.estComplete).toList();
+        }
 
         // Apply filter
         switch (_selectedFilterIndex) {
@@ -467,6 +478,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
       case 1: return l10n.noTaskLate;
       case 2: return l10n.noTaskToday;
       case 3: return l10n.noTaskUpcoming;
+      case 4: return l10n.noTaskCompleted;
       default: return l10n.noTaskScheduled;
     }
   }
@@ -575,7 +587,10 @@ class _ModernRappelCard extends StatelessWidget {
 
     final l10n = AppLocalizations.of(context)!;
     final settings = context.read<SettingsProvider>();
-    if (isEnRetard) {
+    if (rappel.estComplete) {
+      statusColor = AppTheme.successGreen;
+      statusText = l10n.filterCompleted;
+    } else if (isEnRetard) {
       statusColor = AppTheme.errorRed;
       statusText = l10n.filterLate;
     } else if (isAujourdhui) {
@@ -593,7 +608,7 @@ class _ModernRappelCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             GestureDetector(
-              onTap: () async {
+              onTap: rappel.estComplete ? null : () async {
                 await NotificationService.markReminderComplete(rappel.id);
                 context.read<RappelProvider>().marquerComplete(rappel.id);
               },
@@ -602,10 +617,11 @@ class _ModernRappelCard extends StatelessWidget {
                 height: AppTheme.iconSizeLarge,
                 margin: EdgeInsets.only(top: AppTheme.spacingXSmall / 2),
                 decoration: BoxDecoration(
+                  color: rappel.estComplete ? AppTheme.successGreen : Colors.transparent,
                   border: Border.all(color: statusColor, width: 2),
                   borderRadius: BorderRadius.circular(AppTheme.radiusSmall - 2),
                 ),
-                child: Icon(Icons.check, size: AppTheme.iconSizeSmall, color: Colors.transparent),
+                child: Icon(Icons.check, size: AppTheme.iconSizeSmall, color: rappel.estComplete ? Colors.white : Colors.transparent),
               ),
             ),
             SizedBox(width: AppTheme.spacingMedium),
@@ -658,6 +674,19 @@ class _ModernRappelCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: AppTheme.spacingSmall),
+                  if (rappel.estComplete && rappel.dateCompletion != null) ...[
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle, size: AppTheme.iconSizeSmall - 2, color: AppTheme.successGreen),
+                        SizedBox(width: AppTheme.spacingXSmall),
+                        Text(
+                          '${l10n.filterCompleted} ${rappel.dateCompletion!.day} ${settings.monthName(rappel.dateCompletion!.month)} ${rappel.dateCompletion!.year}',
+                          style: AppTheme.bodyTextSecondary.copyWith(color: AppTheme.successGreen, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: AppTheme.spacingSmall),
+                  ],
                   Text(
                     rappel.titre,
                     style: AppTheme.cardTitle.copyWith(fontSize: 16, color: AppTheme.textPrimaryOf(context)),

@@ -1,9 +1,10 @@
 import 'package:hive/hive.dart';
+import 'syncable_model.dart';
 
 part 'rappel.g.dart';
 
 @HiveType(typeId: 4)
-class Rappel extends HiveObject {
+class Rappel extends HiveObject implements SyncableModel {
   @HiveField(0)
   late String id;
 
@@ -40,6 +41,15 @@ class Rappel extends HiveObject {
   @HiveField(11)
   DateTime? dateFin; // Date de fin pour les rappels récurrents
 
+  @HiveField(20)
+  int version;
+
+  @HiveField(21)
+  DateTime lastModified;
+
+  @HiveField(22)
+  bool deleted;
+
   Rappel({
     required this.id,
     required this.animalId,
@@ -53,7 +63,10 @@ class Rappel extends HiveObject {
     this.intervalleJours,
     this.intervalleHeures,
     this.dateFin,
-  });
+    this.version = 1,
+    DateTime? lastModified,
+    this.deleted = false,
+  }) : lastModified = lastModified ?? DateTime.now();
 
   bool get estEnRetard {
     return !estComplete && dateRappel.isBefore(DateTime.now());

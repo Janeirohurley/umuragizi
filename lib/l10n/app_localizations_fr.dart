@@ -267,6 +267,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lastSync => 'Dernière synchronisation: ';
 
   @override
+  String get syncSuccess => 'Synchronisation réussie';
+
+  @override
+  String get syncError => 'Erreur de synchronisation';
+
+  @override
+  String get authExpiredTitle => 'Session expirée';
+
+  @override
+  String get authExpiredMessage =>
+      'Votre clé d\'accès a expiré ou est invalide. Veuillez réactiver l\'assistant dans les paramètres.';
+
+  @override
+  String get goToSettings => 'Paramètres';
+
+  @override
   String get syncEnabled => 'Synchronisation activée';
 
   @override
@@ -728,6 +744,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get filterUpcoming => 'À venir';
 
   @override
+  String get filterCompleted => 'Terminées';
+
+  @override
   String get allUpToDate => 'Tout est à jour !';
 
   @override
@@ -743,6 +762,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noTaskUpcoming => 'Aucune tâche à venir';
 
   @override
+  String get noTaskCompleted => 'Aucune tâche terminée';
+
+  @override
   String get noTaskScheduled => 'Aucune tâche programmée';
 
   @override
@@ -750,6 +772,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get addAnimalFirst => 'Ajoutez d\'abord un animal';
+
+  @override
+  String remindersGeneratedCount(Object count) {
+    return '$count rappels générés';
+  }
 
   @override
   String get deleteTask => 'Supprimer la tâche ?';

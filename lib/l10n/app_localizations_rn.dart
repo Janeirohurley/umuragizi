@@ -267,6 +267,22 @@ class AppLocalizationsRn extends AppLocalizations {
   String get lastSync => 'Guheruka guhuza: ';
 
   @override
+  String get syncSuccess => 'Synchronisation réussie';
+
+  @override
+  String get syncError => 'Ikosa mu guhuza';
+
+  @override
+  String get authExpiredTitle => 'Igihe cyarangiye';
+
+  @override
+  String get authExpiredMessage =>
+      'Urufunguro rw\'ibura rugaragara cyangwa ntirwemewe. Nyamunoda usubire umufasha mu bigenga.';
+
+  @override
+  String get goToSettings => 'Ibigenga';
+
+  @override
   String get syncEnabled => 'Guhuza n\'ibicu birakiriye';
 
   @override
@@ -728,6 +744,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get filterUpcoming => 'Ejo haza';
 
   @override
+  String get filterCompleted => 'Vyakozwe';
+
+  @override
   String get allUpToDate => 'Vyose vyakozwe neza!';
 
   @override
@@ -743,6 +762,9 @@ class AppLocalizationsRn extends AppLocalizations {
   String get noTaskUpcoming => 'Nta kazi kazoza';
 
   @override
+  String get noTaskCompleted => 'Nta kazi yakozwe';
+
+  @override
   String get noTaskScheduled => 'Ntagikorwa co gukora gihara';
 
   @override
@@ -750,6 +772,11 @@ class AppLocalizationsRn extends AppLocalizations {
 
   @override
   String get addAnimalFirst => 'Banza wongereko igitungwa';
+
+  @override
+  String remindersGeneratedCount(Object count) {
+    return 'Amaturo $count yagenjwe';
+  }
 
   @override
   String get deleteTask => 'Futa Igikorwa?';

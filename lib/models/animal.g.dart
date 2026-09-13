@@ -32,13 +32,16 @@ class AnimalAdapter extends TypeAdapter<Animal> {
       prixAchat: fields[12] as double?,
       pereId: fields[15] as String?,
       statut: fields[13] as String,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Animal obj) {
     writer
-      ..writeByte(15)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -68,7 +71,13 @@ class AnimalAdapter extends TypeAdapter<Animal> {
       ..writeByte(15)
       ..write(obj.pereId)
       ..writeByte(13)
-      ..write(obj.statut);
+      ..write(obj.statut)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override

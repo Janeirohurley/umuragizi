@@ -618,6 +618,36 @@ abstract class AppLocalizations {
   /// **'Dernière synchronisation: '**
   String get lastSync;
 
+  /// No description provided for @syncSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation réussie'**
+  String get syncSuccess;
+
+  /// No description provided for @syncError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur de synchronisation'**
+  String get syncError;
+
+  /// No description provided for @authExpiredTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Session expirée'**
+  String get authExpiredTitle;
+
+  /// No description provided for @authExpiredMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre clé d\'accès a expiré ou est invalide. Veuillez réactiver l\'assistant dans les paramètres.'**
+  String get authExpiredMessage;
+
+  /// No description provided for @goToSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get goToSettings;
+
   /// No description provided for @syncEnabled.
   ///
   /// In fr, this message translates to:
@@ -1524,6 +1554,12 @@ abstract class AppLocalizations {
   /// **'À venir'**
   String get filterUpcoming;
 
+  /// No description provided for @filterCompleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminées'**
+  String get filterCompleted;
+
   /// No description provided for @allUpToDate.
   ///
   /// In fr, this message translates to:
@@ -1554,6 +1590,12 @@ abstract class AppLocalizations {
   /// **'Aucune tâche à venir'**
   String get noTaskUpcoming;
 
+  /// No description provided for @noTaskCompleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune tâche terminée'**
+  String get noTaskCompleted;
+
   /// No description provided for @noTaskScheduled.
   ///
   /// In fr, this message translates to:
@@ -1571,6 +1613,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ajoutez d\'abord un animal'**
   String get addAnimalFirst;
+
+  /// No description provided for @remindersGeneratedCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} rappels générés'**
+  String remindersGeneratedCount(Object count);
 
   /// No description provided for @deleteTask.
   ///

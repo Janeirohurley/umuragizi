@@ -3,13 +3,18 @@ import 'package:share_plus/share_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'dart:io';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import '../../services/export_import_service.dart';
 import '../../services/google_drive_service.dart';
+import '../../services/ai_service.dart';
+import '../../services/sync_service.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/widgets.dart';
 import '../../widgets/google_drive_setting_card.dart';
+import '../../widgets/sync_widgets.dart';
 import '../../l10n/app_localizations.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -395,6 +400,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _syncWithServer() async {
+    setState(() => _isSyncInProgress = true);
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final settingsProvider = context.read<SettingsProvider>();
+      if (!settingsProvider.isConfigured) {
+        throw Exception('Configuration serveur incomplète');
+      }
+
+      final result = await SyncService.push(
+        serverUrl: settingsProvider.serverUrl,
+        accessToken: settingsProvider.accessToken!,
+        deviceId: settingsProvider.deviceId!,
+        privateKeyPem: settingsProvider.privateKey!,
+      );
+
+      // Pull after push
+      await SyncService.pull(
+        serverUrl: settingsProvider.serverUrl,
+        accessToken: settingsProvider.accessToken!,
+        deviceId: settingsProvider.deviceId!,
+        privateKeyPem: settingsProvider.privateKey!,
+      );
+
+      if (mounted) {
+        await ConflictResolutionDialog.show(context, result);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.syncSuccess),
+            backgroundColor: AppTheme.successGreen,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusMedium)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${l10n.syncError}: $e'),
+            backgroundColor: AppTheme.errorRed,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusMedium)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSyncInProgress = false);
+    }
+  }
+
   Future<void> _restoreFromGoogleDrive() async {
     setState(() => _isRestoring = true);
     final l10n = AppLocalizations.of(context)!;
@@ -476,69 +532,229 @@ class _SettingsScreenState extends State<SettingsScreen> {
      );
    }
 
-   void _showOpenAISettingsDialog() {
-     final settingsProvider = context.read<SettingsProvider>();
-     final l10n = AppLocalizations.of(context)!;
-     final apiKeyController = TextEditingController(text: settingsProvider.openAIApiKey ?? '');
+    void _showAgentSettingsSheet() {
+      final settingsProvider = context.read<SettingsProvider>();
+      final serverUrlController = TextEditingController(text: settingsProvider.serverUrl);
+      final tokenController = TextEditingController();
+      bool isActivating = false;
 
-     showDialog(
-       context: context,
-       builder: (context) => Dialog(
-         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusLarge)),
-         child: Padding(
-           padding: const EdgeInsets.all(AppTheme.spacingXLarge),
-           child: Column(
-             mainAxisSize: MainAxisSize.min,
-             children: [
-               Container(
-                 padding: const EdgeInsets.all(AppTheme.spacingMedium),
-                 decoration: const BoxDecoration(
-                   color: AppTheme.lightPurple,
-                   shape: BoxShape.circle,
-                 ),
-                 child: const Icon(Icons.key, size: AppTheme.iconSizeXLarge, color: AppTheme.primaryPurple),
-               ),
-               const SizedBox(height: AppTheme.spacingLarge),
-               Text(
-                 'Clé API OpenAI',
-                 style: AppTheme.sectionTitle.copyWith(color: AppTheme.textPrimaryOf(context)),
-               ),
-               const SizedBox(height: AppTheme.spacingMedium),
-               TextField(
-                 controller: apiKeyController,
-                 decoration: InputDecoration(
-                   labelText: 'Clé API',
-                   border: const OutlineInputBorder(),
-                   hintText: 'Entrez votre clé API OpenAI (sk-...)',
-                 ),
-                 obscureText: true,
-               ),
-               const SizedBox(height: AppTheme.spacingLarge),
-               Row(
-                 mainAxisAlignment: MainAxisAlignment.end,
-                 children: [
-                   TextButton(
-                     onPressed: () => Navigator.pop(context),
-                     child: Text(l10n.cancel),
-                   ),
-                   const SizedBox(width: AppTheme.spacingMedium),
-                    PrimaryButton(
-                      width: 120,
-                      text: 'Enregistrer',
-                      onPressed: () async {
-                        final key = apiKeyController.text.trim();
-                        await settingsProvider.setOpenAIApiKey(key.isEmpty ? null : key);
-                        if (mounted) Navigator.pop(context);
-                      },
-                    ),
-                 ],
-               ),
-             ],
-           ),
-         ),
-       ),
-     );
-   }
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (context, setSheetState) {
+            final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+            return Padding(
+              padding: EdgeInsets.only(bottom: keyboardHeight),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.cardBackgroundOf(context),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.spacingXLarge, AppTheme.spacingXLarge,
+                  AppTheme.spacingXLarge, AppTheme.spacingXXLarge,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(AppTheme.spacingSmall),
+                            decoration: BoxDecoration(
+                              color: AppTheme.lightPurple,
+                              borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                            ),
+                            child: const Icon(Icons.smart_toy, color: AppTheme.primaryPurple, size: AppTheme.iconSizeLarge),
+                          ),
+                          const SizedBox(width: AppTheme.spacingMedium),
+                          Text(
+                            'Umuragizi AI',
+                            style: AppTheme.sectionTitle.copyWith(
+                              color: AppTheme.textPrimaryOf(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTheme.spacingXLarge),
+                      Text(
+                        'URL du serveur',
+                        style: AppTheme.bodyText.copyWith(
+                          color: AppTheme.textPrimaryOf(context),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacingSmall),
+                      TextField(
+                        controller: serverUrlController,
+                        decoration: InputDecoration(
+                          hintText: 'http://192.168.1.100:4111',
+                          hintStyle: AppTheme.bodyTextLight.copyWith(
+                            color: AppTheme.textLightOf(context),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: AppTheme.surfaceColorOf(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.spacingLarge,
+                            vertical: AppTheme.spacingMedium,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacingLarge),
+                      Text(
+                        'Token d\'activation',
+                        style: AppTheme.bodyText.copyWith(
+                          color: AppTheme.textPrimaryOf(context),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spacingSmall),
+                      TextField(
+                        controller: tokenController,
+                        decoration: InputDecoration(
+                          hintText: 'tk_...',
+                          hintStyle: AppTheme.bodyTextLight.copyWith(
+                            color: AppTheme.textLightOf(context),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: AppTheme.surfaceColorOf(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.spacingLarge,
+                            vertical: AppTheme.spacingMedium,
+                          ),
+                        ),
+                      ),
+                      if (settingsProvider.isConfigured) ...[
+                        const SizedBox(height: AppTheme.spacingLarge),
+                        Container(
+                          padding: const EdgeInsets.all(AppTheme.spacingMedium),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryGreen.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.check_circle, color: AppTheme.primaryGreen, size: 20),
+                              const SizedBox(width: AppTheme.spacingSmall),
+                              Expanded(
+                                child: Text(
+                                  'Connecté (${(settingsProvider.deviceId ?? '').length >= 12 ? settingsProvider.deviceId!.substring(0, 12) : settingsProvider.deviceId ?? ''}...)',
+                                  style: AppTheme.bodyText.copyWith(color: AppTheme.primaryGreen),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: AppTheme.spacingXLarge),
+                      Row(
+                        children: [
+                          if (settingsProvider.isConfigured)
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () async {
+                                  await settingsProvider.clearServerConfig();
+                                  Navigator.pop(context);
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: AppTheme.primaryPurple),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingMedium),
+                                ),
+                                child: const Text('Déconnecter'),
+                              ),
+                            ),
+                          if (settingsProvider.isConfigured)
+                            const SizedBox(width: AppTheme.spacingMedium),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: isActivating ? null : () async {
+                                final serverUrl = serverUrlController.text.trim();
+                                final token = tokenController.text.trim();
+                                if (serverUrl.isEmpty || token.isEmpty) return;
+
+                                setSheetState(() => isActivating = true);
+                                try {
+                                  final keyPair = await AIService.generateKeyPair();
+                                  final privateKey = keyPair['privateKey']!;
+                                  final publicKey = keyPair['publicKey']!;
+
+                                  final response = await http.post(
+                                    Uri.parse('$serverUrl/activate'),
+                                    headers: {'Content-Type': 'application/json'},
+                                    body: jsonEncode({
+                                      'token': token,
+                                      'publicKey': publicKey,
+                                      'appVersion': '1.0.0',
+                                    }),
+                                  );
+
+                                  if (response.statusCode == 201) {
+                                    final data = jsonDecode(response.body) as Map<String, dynamic>;
+                                    await settingsProvider.setServerConfig(
+                                      serverUrl: serverUrl,
+                                      deviceId: data['deviceId'],
+                                      accessToken: data['accessToken'],
+                                      refreshToken: data['refreshToken'],
+                                      privateKey: privateKey,
+                                    );
+                                    if (mounted) Navigator.pop(context);
+                                  } else {
+                                    final data = jsonDecode(response.body);
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Erreur: ${data['error'] ?? response.body}')),
+                                      );
+                                    }
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Erreur: $e')),
+                                    );
+                                  }
+                                } finally {
+                                  setSheetState(() => isActivating = false);
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryPurple,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+                                ),
+                                padding: const EdgeInsets.symmetric(vertical: AppTheme.spacingMedium),
+                              ),
+                              child: isActivating
+                                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : const Text('Activer'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -654,6 +870,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : Icon(Icons.chevron_right, color: AppTheme.textLightOf(context)),
             ),
           ],
+          // Server sync button
+          const SizedBox(height: AppTheme.spacingMedium),
+          _buildSettingCard(
+            icon: Icons.sync_alt,
+            iconColor: AppTheme.accentOrange,
+            title: 'Synchroniser avec le serveur',
+            subtitle: 'Envoyer et recevoir les dernières données',
+            onTap: _isSyncInProgress ? null : _syncWithServer,
+            trailing: _isSyncInProgress
+                ? const SizedBox(
+                    width: AppTheme.iconSizeMedium,
+                    height: AppTheme.iconSizeMedium,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(Icons.chevron_right, color: AppTheme.textLightOf(context)),
+          ),
           const SizedBox(height: AppTheme.spacingXXLarge),
           Text(
             l10n.preferences,
@@ -704,13 +936,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
            ),
            const SizedBox(height: AppTheme.spacingMedium),
             _buildSettingCard(
-              icon: Icons.auto_awesome,
+              icon: Icons.smart_toy,
               iconColor: AppTheme.primaryPurple,
-              title: 'Clé API OpenAI',
-              subtitle: settingsProvider.openAIApiKey != null && settingsProvider.openAIApiKey!.isNotEmpty
-                  ? '••••••••${settingsProvider.openAIApiKey!.substring(settingsProvider.openAIApiKey!.length - 4)}'
-                  : 'Non configurée',
-              onTap: _showOpenAISettingsDialog,
+              title: 'Umuragizi AI',
+              subtitle: settingsProvider.isConfigured
+                  ? 'Connecté (${(settingsProvider.deviceId ?? '').length >= 12 ? settingsProvider.deviceId!.substring(0, 12) : settingsProvider.deviceId ?? ''}...)'
+                  : 'Non configuré',
+              onTap: _showAgentSettingsSheet,
               trailing: Icon(Icons.edit, color: AppTheme.textLightOf(context)),
             ),
            const SizedBox(height: AppTheme.spacingXXLarge),

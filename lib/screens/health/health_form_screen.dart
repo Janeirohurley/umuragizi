@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../models/models.dart';
 import '../../services/database_service.dart';
+import '../../services/reminder_generator_service.dart';
+import '../../providers/animal_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/settings_provider.dart';
-import 'package:provider/provider.dart';
 
 class HealthFormScreen extends StatefulWidget {
   final String animalId;
@@ -135,6 +137,22 @@ class _HealthFormScreenState extends State<HealthFormScreen> {
       );
 
       DatabaseService.ajouterSante(sante);
+
+      // Auto-generate health follow-up reminders
+      final animal = context.read<AnimalProvider>().getAnimal(widget.animalId);
+      if (animal != null) {
+        final reminderCount = ReminderGeneratorService.genererRappelsSante(sante, animal.nom);
+        if (reminderCount > 0 && mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.remindersGeneratedCount(reminderCount)),
+              backgroundColor: AppTheme.successGreen,
+            ),
+          );
+        }
+      }
+
       Navigator.pop(context);
     }
   }
@@ -267,7 +285,7 @@ class _HealthFormScreenState extends State<HealthFormScreen> {
                 ),
                 value: _estPaye,
                 onChanged: (v) => setState(() => _estPaye = v),
-                activeThumbColor: AppTheme.primaryPurple,
+                activeColor: AppTheme.primaryPurple,
                 contentPadding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingMedium),
               ),
             ),

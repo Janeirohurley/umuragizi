@@ -12,6 +12,7 @@ import '../../utils/app_theme.dart';
 import '../../utils/constants.dart';
 import '../../widgets/widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/reminder_generator_service.dart';
 
 class AnimalFormScreen extends StatefulWidget {
   final Animal? animal;
@@ -359,6 +360,17 @@ class _AnimalFormScreenState extends State<AnimalFormScreen> {
       );
       if (widget.animal == null) {
         context.read<AnimalProvider>().ajouterAnimal(animal);
+        // Auto-generate reminders based on species
+        final reminderCount = ReminderGeneratorService.genererRappelsInitiaux(animal);
+        if (reminderCount > 0 && mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.remindersGeneratedCount(reminderCount)),
+              backgroundColor: AppTheme.successGreen,
+            ),
+          );
+        }
       } else {
         context.read<AnimalProvider>().modifierAnimal(animal);
       }

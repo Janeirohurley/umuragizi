@@ -26,13 +26,16 @@ class ProductionAdapter extends TypeAdapter<Production> {
       prixUnitaire: fields[6] as double?,
       notes: fields[7] as String?,
       transactionId: fields[8] as String?,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Production obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -50,7 +53,13 @@ class ProductionAdapter extends TypeAdapter<Production> {
       ..writeByte(7)
       ..write(obj.notes)
       ..writeByte(8)
-      ..write(obj.transactionId);
+      ..write(obj.transactionId)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/sync_service.dart';
 
 class FinanceProvider with ChangeNotifier {
   List<Transaction> _transactions = [];
@@ -42,6 +43,7 @@ class FinanceProvider with ChangeNotifier {
     try {
       await DatabaseService.ajouterTransaction(transaction);
       await chargerTransactions();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de l\'ajout: $e';
       notifyListeners();
@@ -53,6 +55,7 @@ class FinanceProvider with ChangeNotifier {
     try {
       await DatabaseService.modifierTransaction(transaction);
       await chargerTransactions();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de la modification: $e';
       notifyListeners();
@@ -64,6 +67,7 @@ class FinanceProvider with ChangeNotifier {
     try {
       await DatabaseService.supprimerTransaction(id);
       await chargerTransactions();
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors de la suppression: $e';
       notifyListeners();

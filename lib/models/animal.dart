@@ -1,9 +1,10 @@
 import 'package:hive/hive.dart';
+import 'syncable_model.dart';
 
 part 'animal.g.dart';
 
 @HiveType(typeId: 0)
-class Animal extends HiveObject {
+class Animal extends HiveObject implements SyncableModel {
   @HiveField(0)
   late String id;
 
@@ -49,6 +50,15 @@ class Animal extends HiveObject {
   @HiveField(13)
   String statut; // 'Actif', 'Vendu', 'Mort', 'Réformé'
 
+  @HiveField(20)
+  int version;
+
+  @HiveField(21)
+  DateTime lastModified;
+
+  @HiveField(22)
+  bool deleted;
+
   Animal({
     required this.id,
     required this.nom,
@@ -65,7 +75,10 @@ class Animal extends HiveObject {
     this.prixAchat,
     this.pereId,
     this.statut = 'Actif',
-  });
+    this.version = 1,
+    DateTime? lastModified,
+    this.deleted = false,
+  }) : lastModified = lastModified ?? DateTime.now();
 
   int get ageEnMois {
     final now = DateTime.now();

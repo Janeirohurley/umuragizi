@@ -229,7 +229,7 @@ class _FeedingFormScreenState extends State<FeedingFormScreen> {
                 SizedBox(width: AppTheme.spacingMedium),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    initialValue: _unite,
+                    value: _unite,
                     decoration: InputDecoration(
                       hintText: l10n.unit,
                       hintStyle: AppTheme.bodyTextLight

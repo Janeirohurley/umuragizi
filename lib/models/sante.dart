@@ -1,9 +1,10 @@
 import 'package:hive/hive.dart';
+import 'syncable_model.dart';
 
 part 'sante.g.dart';
 
 @HiveType(typeId: 2)
-class Sante extends HiveObject {
+class Sante extends HiveObject implements SyncableModel {
   @HiveField(0)
   late String id;
 
@@ -34,6 +35,15 @@ class Sante extends HiveObject {
   @HiveField(9)
   bool estPaye;
 
+  @HiveField(20)
+  int version;
+
+  @HiveField(21)
+  DateTime lastModified;
+
+  @HiveField(22)
+  bool deleted;
+
   Sante({
     required this.id,
     required this.animalId,
@@ -45,11 +55,14 @@ class Sante extends HiveObject {
     this.notes,
     this.cout,
     this.estPaye = true,
-  });
+    this.version = 1,
+    DateTime? lastModified,
+    this.deleted = false,
+  }) : lastModified = lastModified ?? DateTime.now();
 }
 
 @HiveType(typeId: 3)
-class Croissance extends HiveObject {
+class Croissance extends HiveObject implements SyncableModel {
   @HiveField(0)
   late String id;
 
@@ -71,6 +84,15 @@ class Croissance extends HiveObject {
   @HiveField(6)
   String? notes;
 
+  @HiveField(20)
+  int version;
+
+  @HiveField(21)
+  DateTime lastModified;
+
+  @HiveField(22)
+  bool deleted;
+
   Croissance({
     required this.id,
     required this.animalId,
@@ -79,5 +101,8 @@ class Croissance extends HiveObject {
     this.taille,
     this.etatPhysique,
     this.notes,
-  });
+    this.version = 1,
+    DateTime? lastModified,
+    this.deleted = false,
+  }) : lastModified = lastModified ?? DateTime.now();
 }

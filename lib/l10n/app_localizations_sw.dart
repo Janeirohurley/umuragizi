@@ -267,6 +267,22 @@ class AppLocalizationsSw extends AppLocalizations {
   String get lastSync => 'Usawazishaji wa mwisho: ';
 
   @override
+  String get syncSuccess => 'Synchronisation réussie';
+
+  @override
+  String get syncError => 'Hitilafu ya usawazishaji';
+
+  @override
+  String get authExpiredTitle => 'Kipindi kimeisha';
+
+  @override
+  String get authExpiredMessage =>
+      'Ufunguo wako wa ufikiaji umekwisha au si sahihi. Tafadhali washisha tena msaidizi kwenye mipangilio.';
+
+  @override
+  String get goToSettings => 'Mipangilio';
+
+  @override
   String get syncEnabled => 'Usawazishaji umewezeshwa';
 
   @override
@@ -726,6 +742,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get filterUpcoming => 'Inakuja';
 
   @override
+  String get filterCompleted => 'Imekamilika';
+
+  @override
   String get allUpToDate => 'Kila kitu kiko sawa!';
 
   @override
@@ -741,6 +760,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get noTaskUpcoming => 'Hakuna kazi zinazokuja';
 
   @override
+  String get noTaskCompleted => 'Hakuna kazi zilizokamilika';
+
+  @override
   String get noTaskScheduled => 'Hakuna kazi iliyopangwa';
 
   @override
@@ -748,6 +770,11 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get addAnimalFirst => 'Ongeza mnyama kwanza';
+
+  @override
+  String remindersGeneratedCount(Object count) {
+    return 'Vituo $count vimeundwa';
+  }
 
   @override
   String get deleteTask => 'Futa kazi?';

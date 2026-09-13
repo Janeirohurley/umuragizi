@@ -1,9 +1,10 @@
 import 'package:hive/hive.dart';
+import 'syncable_model.dart';
 
 part 'alimentation.g.dart';
 
 @HiveType(typeId: 1)
-class Alimentation extends HiveObject {
+class Alimentation extends HiveObject implements SyncableModel {
   @HiveField(0)
   late String id;
 
@@ -31,6 +32,15 @@ class Alimentation extends HiveObject {
   @HiveField(8)
   String? transactionId;
 
+  @HiveField(20)
+  int version;
+
+  @HiveField(21)
+  DateTime lastModified;
+
+  @HiveField(22)
+  bool deleted;
+
   Alimentation({
     required this.id,
     required this.animalId,
@@ -41,7 +51,10 @@ class Alimentation extends HiveObject {
     this.notes,
     this.prixUnitaire,
     this.transactionId,
-  });
+    this.version = 1,
+    DateTime? lastModified,
+    this.deleted = false,
+  }) : lastModified = lastModified ?? DateTime.now();
 
   double get coutTotal => (prixUnitaire ?? 0) * quantite;
 }

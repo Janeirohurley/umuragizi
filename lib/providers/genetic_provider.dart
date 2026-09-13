@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/genetic_service.dart';
+import '../services/sync_service.dart';
 
 class GeneticProvider extends ChangeNotifier {
   List<GeneticInfo> _geneticInfos = [];
@@ -55,6 +56,7 @@ class GeneticProvider extends ChangeNotifier {
         population: herd,
       );
       _upsertInfo(info);
+      SyncService.autoSync();
       return info;
     } catch (e) {
       _errorMessage = 'Erreur lors du calcul genetique: $e';
@@ -84,6 +86,7 @@ class GeneticProvider extends ChangeNotifier {
       }
       _geneticInfos = infos
         ..sort((a, b) => b.lastCalculatedAt.compareTo(a.lastCalculatedAt));
+      SyncService.autoSync();
     } catch (e) {
       _errorMessage = 'Erreur lors du recalcul genetique: $e';
     } finally {

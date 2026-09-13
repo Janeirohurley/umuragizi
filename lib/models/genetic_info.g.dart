@@ -21,13 +21,16 @@ class GeneticInfoAdapter extends TypeAdapter<GeneticInfo> {
       ebv: fields[1] as double,
       inbreedingCoefficient: fields[2] as double,
       lastCalculatedAt: fields[3] as DateTime,
+      version: fields[20] as int,
+      lastModified: fields[21] as DateTime,
+      deleted: fields[22] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, GeneticInfo obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.animalId)
       ..writeByte(1)
@@ -35,7 +38,13 @@ class GeneticInfoAdapter extends TypeAdapter<GeneticInfo> {
       ..writeByte(2)
       ..write(obj.inbreedingCoefficient)
       ..writeByte(3)
-      ..write(obj.lastCalculatedAt);
+      ..write(obj.lastCalculatedAt)
+      ..writeByte(20)
+      ..write(obj.version)
+      ..writeByte(21)
+      ..write(obj.lastModified)
+      ..writeByte(22)
+      ..write(obj.deleted);
   }
 
   @override
